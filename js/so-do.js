@@ -13,6 +13,7 @@
     return e;
   }
   function kids(p) { return p.con.concat(p.chuaRo || []); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function clip(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 
   function doLayout(rootP) {
@@ -156,7 +157,7 @@
     var s = el("svg", { xmlns: NS, width: Math.round(w * scale), height: Math.round(h * scale), viewBox: "0 0 " + w + " " + h });
     el("rect", { width: w, height: h, fill: "#fbf8f2" }, s);
     var title = el("text", { x: pad, y: 30, "font-family": "Georgia, serif", "font-size": 20, "font-weight": 700, fill: "#8a1c1c" }, s);
-    title.textContent = "Gia phả họ Phạm Công – " + (rootPerson.tenChi || ("Nhánh của " + rootPerson.ten));
+    title.textContent = (o.title || "Gia phả") + " – " + (rootPerson.tenChi || ("Nhánh của " + rootPerson.ten));
     var inner = g.cloneNode(true); inner.setAttribute("transform", "translate(" + pad + "," + (pad + 40) + ")");
     s.appendChild(inner);
     return s;
@@ -177,21 +178,30 @@
 
   var api = {
     init: function (opts) {
+      var first = !o;
       o = opts;
-      svg = el("svg", { class: "so-do-svg", role: "img", "aria-label": "Sơ đồ gia phả" }, o.root);
-      g = el("g", {}, svg);
-      var khanh = o.data.roots[0];
-      var opts2 = '<option value="' + khanh.id + '">Toàn bộ dòng họ (từ cụ Phạm Công Khánh)</option>';
-      khanh.con.forEach(function (h) { opts2 += '<option value="' + h.id + '">' + h.tenChi + "</option>"; });
-      o.data.roots.slice(1).forEach(function (r) { opts2 += '<option value="' + r.id + '">Dòng cụ ' + r.ten + "</option>"; });
+      if (first) { svg = el("svg", { class: "so-do-svg", role: "img", "aria-label": "Sơ đồ gia phả" }, o.root); g = el("g", {}, svg); }
+      var top = o.data.roots[0];
+      selected = selected && o.data.byId[selected.id] || null;
+      rendered = false; needFit = true;
+      if (!top) { while (g.firstChild) g.removeChild(g.firstChild); o.select.innerHTML = ""; rootPerson = null; if (first) bind(); return; }
+      var opts2 = '<option value="' + top.id + '">Toàn bộ dòng họ (từ ' + esc(top.ten) + ")</option>";
+      top.con.forEach(function (h) { if (h.tenChi) opts2 += '<option value="' + h.id + '">' + esc(h.tenChi) + "</option>"; });
+      o.data.roots.slice(1).forEach(function (r) { opts2 += '<option value="' + r.id + '">' + esc(o.chiName ? o.chiName(r.chi) : r.ten) + "</option>"; });
       o.select.innerHTML = opts2;
-      rootPerson = khanh; bind();
+      var keep = rootPerson && o.data.byId[rootPerson.id];
+      rootPerson = top;
+      if (keep && keep !== top) setRoot(keep, true);
+      if (first) bind();
+      if (!document.getElementById("so-do").hidden) api.show();
     },
     show: function () {
+      if (!rootPerson) return;
       if (!rendered) draw();
       if (needFit) { needFit = false; if (selected && layout.nodes.some(function (n) { return n.p === selected; })) { fit(); centerOn(selected); } else startView(); }
     },
     focus: function (p) {
+      if (!p) return;
       selected = p;
       var head = p, q = p; while (q) { if (q.tenChi || !q.cha) { head = q; break; } q = o.data.byId[q.cha]; }
       if (head.chuaRoCha) head = o.chiHead(head.chi) || head;

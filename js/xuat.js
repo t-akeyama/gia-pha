@@ -24,27 +24,29 @@
     return out.join("\r\n");
   }
   function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
-  function buildIcs(gio, years, now) {
+  function buildIcs(gio, years, now, calName) {
     now = now || new Date();
     var stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
     var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gia pha ho Pham Cong//VI", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-      "X-WR-CALNAME:Ngày giỗ họ Phạm Công", "X-WR-TIMEZONE:Asia/Ho_Chi_Minh"];
+      fold("X-WR-CALNAME:" + icsEsc(calName || "Ngày giỗ họ Phạm Công")), "X-WR-TIMEZONE:Asia/Ho_Chi_Minh"];
     var ly = AmLich.solarToLunar(now.getDate(), now.getMonth() + 1, now.getFullYear())[2];
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     gio.forEach(function (g, idx) {
-      for (var y = ly; y < ly + years + 1; y++) {
-        var s = AmLich.lunarToSolar(g.d, g.m, y, 0); if (!s) continue;
-        if (g.d === 30) { var chk = AmLich.solarToLunar(s[0], s[1], s[2]); if (chk[1] !== g.m) s = AmLich.lunarToSolar(29, g.m, y, 0); }
-        var d = new Date(s[2], s[1] - 1, s[0]); if (d < today) continue;
+      var prefix = g.prefix == null ? "Giỗ " : g.prefix;
+      for (var y = (g.solar ? now.getFullYear() : ly); y < (g.solar ? now.getFullYear() : ly) + years + 1; y++) {
+        var s = g.solar ? [g.d, g.m, y] : AmLich.lunarToSolar(g.d, g.m, y, 0); if (!s) continue;
+        if (!g.solar && g.d === 30) { var chk = AmLich.solarToLunar(s[0], s[1], s[2]); if (chk[1] !== g.m) s = AmLich.lunarToSolar(29, g.m, y, 0); }
+        var d = new Date(s[2], s[1] - 1, s[0]); if (d < today || d.getMonth() !== s[1] - 1) continue;
         var d2 = new Date(d); d2.setDate(d2.getDate() + 1);
+        var when = g.solar ? "ngày " + g.d + "/" + g.m + " dương lịch" : g.d + "/" + g.m + " âm lịch";
         lines.push("BEGIN:VEVENT",
-          "UID:gio-" + g.id + "-" + idx + "-" + y + "@gia-pha-pham-cong",
+          "UID:gio-" + String(g.id).replace(/[^a-z0-9-]/gi, "") + "-" + idx + "-" + y + "@gia-pha",
           "DTSTAMP:" + stamp,
           "DTSTART;VALUE=DATE:" + ymd(d), "DTEND;VALUE=DATE:" + ymd(d2),
-          fold("SUMMARY:" + icsEsc("Giỗ " + g.label + " (" + g.d + "/" + g.m + " âm lịch)")),
-          fold("DESCRIPTION:" + icsEsc(g.sub + ". Ngày " + g.d + "/" + g.m + " năm " + AmLich.canChiNam(y) + " âm lịch.")),
+          fold("SUMMARY:" + icsEsc(prefix + g.label + " (" + when + ")")),
+          fold("DESCRIPTION:" + icsEsc((g.sub ? g.sub + ". " : "") + (g.solar ? "Ngày " + g.d + "/" + g.m + "/" + y + "." : "Ngày " + g.d + "/" + g.m + " năm " + AmLich.canChiNam(y) + " âm lịch."))),
           "TRANSP:TRANSPARENT",
-          "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT15H", fold("DESCRIPTION:" + icsEsc("Ngày mai giỗ " + g.label)), "END:VALARM",
+          "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT15H", fold("DESCRIPTION:" + icsEsc("Ngày mai: " + prefix + g.label)), "END:VALARM",
           "END:VEVENT");
       }
     });
@@ -74,10 +76,11 @@
   function buildGedcom(data, h) {
     var L = ["0 HEAD", "1 SOUR GIA-PHA-PHAM-CONG", "2 NAME Gia pha ho Pham Cong", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8", "1 LANG Vietnamese",
       "1 NOTE Xuat tu trang gia pha ho Pham Cong. Vo/chong chi ghi dang ghi chu vi gia pha goc khong tach rieng tung nguoi."];
-    var fam = {};
-    data.people.forEach(function (p) { if (p.con.length) fam[p.id] = "@F" + p.id.slice(1) + "@"; });
+    var fam = {}, num = {};
+    data.people.forEach(function (p, i) { num[p.id] = i + 1; });
+    data.people.forEach(function (p) { if (p.con.length) fam[p.id] = "@F" + num[p.id] + "@"; });
     data.people.forEach(function (p) {
-      var id = "@I" + p.id.slice(1) + "@";
+      var id = "@I" + num[p.id] + "@";
       L.push("0 " + id + " INDI");
       L.push("1 NAME " + gedName(p.ten.replace(/\s*\(.*\)\s*$/, "")));
       L.push("1 SEX " + (p.gioiTinh === "nu" ? "F" : "M"));
@@ -94,13 +97,13 @@
       if (p.ghiChu && !p.an) notes.push(p.ghiChu);
       if (p.kiemTra && p.kiemTra.length) notes.push("Cần kiểm tra mục: " + p.kiemTra.join(", "));
       L = L.concat(gedLines(1, "NOTE", notes.join("\n")));
-      if (p.cha) L.push("1 FAMC @F" + p.cha.slice(1) + "@", p.conNuoi ? "2 PEDI adopted" : "2 PEDI birth");
+      if (p.cha && fam[p.cha]) L.push("1 FAMC " + fam[p.cha], p.conNuoi ? "2 PEDI adopted" : "2 PEDI birth");
       if (fam[p.id]) L.push("1 FAMS " + fam[p.id]);
     });
     data.people.forEach(function (p) {
       if (!fam[p.id]) return;
-      L.push("0 " + fam[p.id] + " FAM", "1 " + (p.gioiTinh === "nu" ? "WIFE" : "HUSB") + " @I" + p.id.slice(1) + "@");
-      p.con.forEach(function (c) { L.push("1 CHIL @I" + c.id.slice(1) + "@"); });
+      L.push("0 " + fam[p.id] + " FAM", "1 " + (p.gioiTinh === "nu" ? "WIFE" : "HUSB") + " @I" + num[p.id] + "@");
+      p.con.forEach(function (c) { L.push("1 CHIL @I" + num[c.id] + "@"); });
     });
     L.push("0 TRLR");
     return L.join("\r\n") + "\r\n";
@@ -117,8 +120,8 @@
 
   root.GiaPhaXuat = {
     download: download, buildIcs: buildIcs, buildGedcom: buildGedcom, buildJson: buildJson,
-    taiLich: function (gio) { download("ngay-gio-ho-pham-cong.ics", buildIcs(gio, 3), "text/calendar"); },
-    taiGedcom: function (data, h) { download("gia-pha-ho-pham-cong.ged", buildGedcom(data, h), "text/plain"); },
-    taiJson: function (data) { download("gia-pha-ho-pham-cong.json", buildJson(data), "application/json"); }
+    taiLich: function (gio, ten, calName) { download((ten || "ngay-gio-ho-pham-cong") + ".ics", buildIcs(gio, 3, null, calName), "text/calendar"); },
+    taiGedcom: function (data, h, ten) { download((ten || "gia-pha-ho-pham-cong") + ".ged", buildGedcom(data, h), "text/plain"); },
+    taiJson: function (data, ten) { download((ten || "gia-pha-ho-pham-cong") + ".json", buildJson(data), "application/json"); }
   };
 })(this);

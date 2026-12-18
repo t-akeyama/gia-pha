@@ -3,7 +3,10 @@
 **Xem trang web:** <https://t-akeyama.github.io/gia-pha/>
 
 Trang web gia phả họ Phạm Công (thôn Tống Thỏ, xã Đông Mỹ, thành phố Thái Bình), làm từ bản gia phả sửa năm 2021.
-Trang chỉ gồm các file tĩnh (HTML, CSS, JavaScript), không cần máy chủ hay cơ sở dữ liệu, đăng miễn phí được trên GitHub Pages.
+Kho gồm hai phần, cùng đăng miễn phí trên GitHub Pages:
+
+1. **Trang công khai** (`index.html`): file tĩnh, không cần máy chủ, ai có địa chỉ đều xem được. Dữ liệu nằm trong `du-lieu/gia-pha.js`.
+2. **Ứng dụng có đăng nhập** (`ung-dung.html`): dữ liệu lưu trên **Supabase** (dịch vụ cơ sở dữ liệu có gói miễn phí). Có tài khoản, mời người tham gia, phân quyền, sửa trực tiếp trên web, duyệt góp ý, lịch sử chỉnh sửa, tải ảnh/tài liệu, nhiều cây gia phả. Cần làm thêm vài bước cài đặt – xem mục **“Ứng dụng có đăng nhập (Supabase)”** ở cuối.
 
 ## Tính năng
 
@@ -21,10 +24,14 @@ Trang chỉ gồm các file tĩnh (HTML, CSS, JavaScript), không cần máy ch�
 
 | File / thư mục | Nội dung |
 |---|---|
-| `index.html` | Trang chính |
+| `index.html` | Trang công khai (đọc `du-lieu/gia-pha.js`) |
+| `ung-dung.html` | Ứng dụng có đăng nhập (đọc dữ liệu từ Supabase) |
+| `du-lieu/supabase.js` | Địa chỉ dự án Supabase và khóa công khai – điền một lần |
+| `supabase/schema.sql` | Cấu trúc cơ sở dữ liệu và các quy tắc bảo mật – chạy một lần trong Supabase |
+| `vendor/supabase.js` | Thư viện Supabase (bản 2.120.1, giấy phép MIT – `vendor/supabase-LICENSE`) |
 | `du-lieu/gia-pha.js` | **Toàn bộ dữ liệu gia phả** – file duy nhất cần sửa khi bổ sung, chỉnh sửa |
 | `css/style.css` | Giao diện |
-| `js/` | Chương trình hiển thị (không cần sửa): `parser.js` đọc dữ liệu, `app.js` giao diện, `so-do.js` sơ đồ, `am-lich.js` đổi lịch âm–dương, `xuat.js` xuất file |
+| `js/` | Chương trình (không cần sửa): `parser.js` đọc dữ liệu văn bản, `app.js` giao diện xem chung cho cả hai trang, `trang-tinh.js` khởi động trang công khai, `so-do.js` sơ đồ, `am-lich.js` đổi lịch âm–dương, `xuat.js` xuất file, `sb-du-lieu.js` chuyển đổi dữ liệu Supabase / GEDCOM, `ung-dung.js` đăng nhập và quản lý |
 | `anh/` | Biểu tượng họ, ảnh nhà thờ, ảnh khu mộ |
 | `.nojekyll` | File trống, giúp GitHub Pages đăng nguyên trạng (không bắt buộc) |
 
@@ -134,12 +141,69 @@ Tương tự, `hienChiTietNguoiConSong: false` ẩn ngày sinh, quê quán, ngh�
 
 **Lưu ý quan trọng:** các tùy chọn trên chỉ ẩn thông tin **trên giao diện trang web**. Vì kho để công khai, ai biết cách vẫn đọc được toàn bộ file `du-lieu/gia-pha.js`. Vì vậy **không ghi vào dữ liệu** những thông tin nhạy cảm (số điện thoại, địa chỉ nhà, số giấy tờ…) của người còn sống. Muốn giới hạn người xem thật sự thì cần chuyển sang hệ thống có đăng nhập (xem mục dưới).
 
-## Những gì trang tĩnh không làm được
+## Ứng dụng có đăng nhập (Supabase)
 
-Trang này chạy trên GitHub Pages: miễn phí, không cần máy chủ, nhưng **không có đăng nhập**. Các chức năng sau cần máy chủ và cơ sở dữ liệu nên chưa có:
-- đăng nhập, phân quyền người xem / biên tập viên / quản trị ngay trên trang, xác thực nhiều lớp;
-- giới hạn ai được xem (chia sẻ bằng liên kết có quyền truy cập);
-- sửa dữ liệu trực tiếp trên trang web (hiện sửa qua file trên GitHub);
-- tải ảnh, tài liệu lên ngay từ trang web (hiện thêm file vào thư mục `anh/` trên GitHub);
-- gửi nhắc lịch qua email / tin nhắn (hiện dùng file lịch .ics trên điện thoại);
-- nhập dữ liệu từ file GEDCOM (hiện chỉ xuất được).
+### Có những gì
+- **Tài khoản:** đăng ký bằng email và mật khẩu, đăng nhập bằng liên kết gửi qua email, quên mật khẩu, **xác thực 2 lớp** (mã 6 số từ ứng dụng Google Authenticator / Microsoft Authenticator).
+- **Nhiều cây gia phả** trong một ứng dụng; mỗi người chỉ thấy cây mình được mời vào.
+- **Vai trò:** *Quản trị viên* (toàn quyền, mời người, đổi vai trò, cài đặt riêng tư), *Người biên tập* (thêm, sửa, xóa, duyệt góp ý), *Người xem* (chỉ xem và gửi góp ý). Quyền được kiểm tra **ở máy chủ** (Row Level Security), không chỉ ẩn nút trên giao diện.
+- **Sửa trên web:** thêm người gốc, thêm con, sửa hồ sơ, xóa; nhiều vợ/chồng (vợ cả, vợ kế, tái hôn, ly hôn) kèm ngày giỗ; con nuôi; người chưa rõ cha mẹ; số chi; ẩn hồ sơ; ghi chú tranh chấp; ảnh đại diện. Không cho tạo vòng lặp (một người là tổ tiên của chính mình), không xóa người còn con.
+- **Góp ý chờ duyệt:** người xem gửi góp ý / báo sai / đề xuất thêm người, có thể kèm giá trị đề xuất; người biên tập bấm “Duyệt và áp dụng” hoặc từ chối kèm lý do.
+- **Lịch sử chỉnh sửa:** ai sửa gì, lúc nào, giá trị cũ → mới; quản trị viên **khôi phục** được hồ sơ đã sửa hoặc đã xóa.
+- **Mục cần kiểm tra:** thêm, sửa, đánh dấu đã giải quyết.
+- **Tài liệu, ảnh:** tải lên kho riêng (tối đa 20 MB/tệp), chỉ thành viên mở được, mỗi lần mở dùng liên kết tạm 10 phút.
+- **Sự kiện, nhắc lịch:** họp họ, thanh minh, sinh nhật, giỗ… theo âm hoặc dương lịch; tất cả có trong tab Ngày giỗ và tệp lịch .ics.
+- **Chia sẻ:** lời mời theo email hoặc liên kết dùng một lần (có hạn); **liên kết chỉ xem** có hạn, thu hồi được, chọn che thông tin người còn sống; hoặc bật công khai cả cây.
+- **Quyền riêng tư:** người ngoài chỉ thấy tên người còn sống (khi bật chế độ che); hồ sơ đã ẩn không bao giờ lộ ra ngoài người biên tập. Việc che được làm ở máy chủ, nên dữ liệu ẩn không hề được gửi về trình duyệt.
+- **Nhập / xuất:** nhập từ trang công khai, tệp GEDCOM, tệp văn bản, bản sao lưu; xuất GEDCOM, JSON, lịch .ics, ảnh sơ đồ; **sao lưu** toàn bộ cây thành tệp JSON và khôi phục vào cây mới.
+
+### Cài đặt (làm một lần, khoảng 15 phút)
+
+**Bước 1 – Tạo dự án Supabase**
+1. Vào <https://supabase.com> → **Start your project** → đăng ký (có thể dùng luôn tài khoản GitHub).
+2. **New project**: đặt tên (ví dụ `gia-pha`), đặt **mật khẩu cơ sở dữ liệu** (ghi lại, cất kỹ), **Region** chọn *Southeast Asia (Singapore)*, gói **Free** → **Create new project**. Chờ 1–2 phút.
+
+**Bước 2 – Tạo cơ sở dữ liệu**
+1. Trong kho GitHub, mở file `supabase/schema.sql` → bấm nút **Copy raw file** (biểu tượng hai tờ giấy).
+2. Trong Supabase, cột trái bấm **SQL Editor** → **New query** → dán vào → bấm **Run**. Thấy “Success. No rows returned” là xong. (Chạy lại lần nữa cũng không sao, không mất dữ liệu.)
+
+**Bước 3 – Cho phép đăng nhập từ trang của bạn**
+1. **Authentication → URL Configuration**:
+   - **Site URL:** `https://t-akeyama.github.io/gia-pha/ung-dung.html`
+   - **Redirect URLs** → **Add URL:** `https://t-akeyama.github.io/gia-pha/**`
+2. **Authentication → Sign In / Providers → Email**: giữ bật **Confirm email** (người đăng ký phải xác nhận email).
+3. Xác thực 2 lớp (TOTP) đã bật sẵn trong Supabase; mỗi người tự bật cho tài khoản của mình trong mục **Quản lý → Tài khoản của bạn**.
+
+**Bước 4 – Gắn trang với dự án**
+1. Trong Supabase bấm nút **Connect** (hoặc **Project Settings → API Keys**), chép **Project URL** và khóa **publishable** (hoặc **anon public**).
+2. Trong kho GitHub mở `du-lieu/supabase.js` → bút chì (Edit) → điền vào giữa hai dấu ngoặc kép:
+   ```
+   url: "https://xxxx.supabase.co",
+   key: "sb_publishable_…"
+   ```
+   → **Commit changes**.
+   - Khóa *publishable/anon* là khóa công khai, được phép để trong trang web. **Tuyệt đối không** dán khóa *secret* / *service_role* vào đây.
+
+**Bước 5 – Tạo cây và nhập dữ liệu**
+1. Mở <https://t-akeyama.github.io/gia-pha/ung-dung.html> → **Tạo tài khoản** → mở email xác nhận.
+2. Đăng nhập → **Tạo cây mới** (ví dụ “Gia phả họ Phạm Công – Tống Thỏ”). Bạn là quản trị viên.
+3. Mục **Quản lý → Nhập dữ liệu → “Nhập dữ liệu từ trang tĩnh”**: 243 người, 38 mục cần kiểm tra được chép vào cây.
+4. **Quản lý → Tài khoản của bạn → Bật xác thực 2 lớp** (nên làm với quản trị viên).
+
+**Bước 6 – Mời bà con**
+- **Quản lý → Mời người tham gia**: chọn vai trò → **Tạo lời mời** → **Chép liên kết** → gửi qua Zalo / tin nhắn. Người nhận mở liên kết, tạo tài khoản và bấm “Nhận lời mời”.
+- Hoặc **Liên kết chia sẻ chỉ xem** cho người không cần tài khoản.
+
+### Lưu ý khi dùng gói miễn phí của Supabase
+- **Tạm dừng khi không dùng:** dự án miễn phí bị tạm dừng nếu khoảng một tuần không có ai truy cập. Khi đó trang báo không kết nối được; vào Supabase bấm **Restore project** là chạy lại, dữ liệu vẫn còn.
+- **Sao lưu:** gói miễn phí không cho tải bản sao lưu tự động. Hãy định kỳ (ví dụ mỗi tháng) vào **Quản lý → Sao lưu** tải tệp JSON và cất ở nơi an toàn (Google Drive, USB…). Ảnh/tài liệu đã tải lên nằm ở **Storage → tai-lieu** trong Supabase.
+- **Email:** máy chủ email có sẵn của Supabase chỉ gửi được vài email mỗi giờ (xác nhận đăng ký, quên mật khẩu). Nếu nhiều người đăng ký cùng lúc, nên cài SMTP riêng tại **Authentication → Emails → SMTP Settings** (ví dụ dùng Gmail với “mật khẩu ứng dụng”, hoặc dịch vụ Resend/Brevo có gói miễn phí).
+- **Giới hạn gói miễn phí:** khoảng 500 MB dữ liệu, 1 GB tệp tải lên – thừa cho một dòng họ.
+
+### Trang công khai sau khi chuyển sang Supabase
+Trang `index.html` vẫn đọc file `du-lieu/gia-pha.js` công khai và **không tự cập nhật** theo dữ liệu sửa trong ứng dụng. Có hai cách:
+- Giữ trang công khai làm “bản in” cho người ngoài, và **xóa bớt thông tin của người còn sống** trong `du-lieu/gia-pha.js` (vì file này ai cũng đọc được);
+- Hoặc chỉ dùng ứng dụng: bật **Quản lý → Cài đặt cây → Người ngoài xem được: che chi tiết người còn sống**, rồi gửi liên kết công khai trong mục đó thay cho trang cũ.
+
+### Kiểm thử đã làm
+Cơ sở dữ liệu và ứng dụng đã được chạy thử trên Supabase chạy cục bộ: phân quyền từng vai trò (kể cả gọi thẳng API), lời mời, liên kết chia sẻ, che người còn sống, góp ý và duyệt, lịch sử và khôi phục, tải tài liệu, xác thực 2 lớp, quên mật khẩu, đăng nhập bằng email, nhập 243 người, sao lưu – khôi phục, nhập lại GEDCOM.

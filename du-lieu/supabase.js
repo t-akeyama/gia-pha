@@ -1,0 +1,9 @@
+/* Kết nối Supabase cho trang ung-dung.html.
+   Điền 2 giá trị lấy ở Supabase: Project Settings → API (hoặc nút "Connect").
+   - url: Project URL, dạng https://xxxx.supabase.co
+   - key: khóa công khai "anon" / "publishable" (KHÔNG dùng khóa service_role / secret).
+   Khóa công khai được phép để ở đây: quyền truy cập do các chính sách bảo mật trong supabase/schema.sql kiểm soát. */
+window.GIA_PHA_SUPABASE = {
+  url: "",
+  key: ""
+};
