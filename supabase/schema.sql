@@ -207,6 +207,23 @@ create table if not exists public.audit_log (
 );
 create index if not exists audit_tree_idx on public.audit_log (tree_id, at desc);
 
+-- ---------- Bổ sung (bản 2): giới thiệu dòng họ, tài liệu công khai, nhắc giỗ qua email ----------
+alter table public.trees add column if not exists intro text;                      -- nội dung trang Giới thiệu
+alter table public.documents add column if not exists is_public boolean not null default false; -- khách cũng xem được (chỉ tài liệu dạng đường dẫn web)
+alter table public.tree_members add column if not exists nhac_email boolean not null default false; -- tự nhận email nhắc giỗ
+alter table public.tree_members add column if not exists nhac_truoc int not null default 3;
+do $$ begin
+  alter table public.tree_members add constraint tree_members_nhac_truoc_check check (nhac_truoc between 0 and 30);
+exception when duplicate_object then null; end $$;
+create table if not exists public.reminder_log (
+  user_id uuid not null references auth.users on delete cascade,
+  tree_id uuid not null references public.trees on delete cascade,
+  for_date date not null,
+  item_keys text[] not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, tree_id, for_date)
+);
+
 -- =====================================================================
 --  HÀM PHÂN QUYỀN
 -- =====================================================================
@@ -246,6 +263,7 @@ alter table public.events enable row level security;
 alter table public.documents enable row level security;
 alter table public.suggestions enable row level security;
 alter table public.audit_log enable row level security;
+alter table public.reminder_log enable row level security;  -- không có chính sách: chỉ máy chủ (chức năng nhắc giỗ) đọc/ghi
 
 do $$
 declare r record;
@@ -433,6 +451,9 @@ create or replace function public.audit() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare t uuid; rid uuid;
 begin
+  if tg_table_name = 'tree_members' and tg_op = 'UPDATE' then
+    if old.role = new.role then return new; end if;  -- đổi cài đặt nhắc giỗ: không ghi lịch sử
+  end if;
   if tg_table_name = 'trees' then t := coalesce(new.id, old.id);
   elsif tg_table_name = 'person_issues' then
     select tree_id into t from issues where id = coalesce(new.issue_id, old.issue_id);
@@ -489,9 +510,10 @@ begin
   )
   select jsonb_build_object(
     'tree', jsonb_build_object('id', t.id, 'name', t.name, 'description', t.description, 'public_mode', t.public_mode,
-                               'viewers_see_living', t.viewers_see_living, 'require_mfa', t.require_mfa),
+                               'viewers_see_living', t.viewers_see_living, 'require_mfa', t.require_mfa, 'intro', t.intro),
     'access', mode,
     'role', role,
+    'my_reminder', (select jsonb_build_object('on', m.nhac_email, 'days', m.nhac_truoc) from tree_members m where m.tree_id = p_tree and m.user_id = auth.uid()),
     'persons', coalesce((select jsonb_agg(
         case when ps.full_access then
           to_jsonb(ps) - 'full_access' - 'created_by' - 'updated_by'
@@ -511,7 +533,7 @@ begin
     'events', coalesce((select jsonb_agg(to_jsonb(e) order by e.month, e.day) from events e
         where e.tree_id = p_tree and (mode in ('edit', 'member', 'full'))), '[]'::jsonb),
     'documents', coalesce((select jsonb_agg(to_jsonb(d) order by d.created_at) from documents d
-        where d.tree_id = p_tree and mode in ('edit', 'member')), '[]'::jsonb)
+        where d.tree_id = p_tree and (mode in ('edit', 'member') or (d.is_public and d.url is not null))), '[]'::jsonb)
   ) into result;
   return result;
 end $$;
@@ -622,6 +644,15 @@ begin
   return r.id;
 end $$;
 
+-- Thành viên tự bật / tắt email nhắc giỗ của mình
+create or replace function public.set_my_reminder(p_tree uuid, p_on boolean, p_days int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_days is null or p_days < 0 or p_days > 30 then raise exception 'Số ngày nhắc trước phải từ 0 đến 30'; end if;
+  update tree_members set nhac_email = p_on, nhac_truoc = p_days where tree_id = p_tree and user_id = auth.uid();
+  if not found then raise exception 'Bạn không phải thành viên của cây này'; end if;
+end $$;
+
 -- Quyền thực thi hàm
 revoke all on function public.get_tree(uuid, uuid) from public;
 grant execute on function public.get_tree(uuid, uuid) to anon, authenticated;
@@ -634,6 +665,8 @@ revoke all on function public.tree_members_list(uuid) from public, anon;
 grant execute on function public.tree_members_list(uuid) to authenticated;
 revoke all on function public.review_suggestion(uuid, boolean, text, boolean) from public, anon;
 grant execute on function public.review_suggestion(uuid, boolean, text, boolean) to authenticated;
+revoke all on function public.set_my_reminder(uuid, boolean, int) from public, anon;
+grant execute on function public.set_my_reminder(uuid, boolean, int) to authenticated;
 revoke all on function public.restore_person(bigint) from public, anon;
 grant execute on function public.restore_person(bigint) to authenticated;
 

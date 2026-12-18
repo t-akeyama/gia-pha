@@ -199,5 +199,39 @@
     return { levels: levels.filter(Boolean), unions: unions, documents: docs, issues: issues, personIssues: links, count: tree.people.length };
   }
 
-  root.GiaPhaSB = { toData: toData, fromGedcom: fromGedcom, toRows: toRows, splitSpouses: splitSpouses };
+
+  // Phần "Giới thiệu" do quản trị viên viết. Cú pháp đơn giản (mọi chữ đều được thoát HTML trước):
+  //   dòng trống: sang đoạn mới · "## Tiêu đề" · "> câu thơ" (nhiều dòng liền nhau thành một khổ)
+  //   "- mục" (danh sách) · **chữ đậm** · ![chú thích](đường dẫn ảnh) – nhiều ảnh liền nhau thành bộ ảnh
+  //   "(nhỏ) ..." : đoạn chữ nhỏ, màu nhạt
+  function introHtml(text) {
+    var e = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+    var inline = function (s) { return e(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); };
+    var safeUrl = function (u) { u = u.trim(); return /^https?:\/\//i.test(u) || /^[\w\-.\/%]+$/.test(u) && !/^\/\//.test(u) ? u : null; };
+    var img = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+    var out = [];
+    String(text || "").replace(/\r/g, "").split(/\n\s*\n/).forEach(function (block) {
+      var lines = block.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) return;
+      var all = function (re) { return lines.every(function (l) { return re.test(l); }); };
+      if (all(img)) {
+        var pics = lines.map(function (l) { var m = img.exec(l), u = safeUrl(m[2]); return u ? { alt: m[1], src: u } : null; }).filter(Boolean);
+        if (pics.length === 1) out.push('<figure class="photo"><img src="' + e(pics[0].src) + '" alt="' + e(pics[0].alt) + '" loading="lazy">' + (pics[0].alt ? "<figcaption>" + e(pics[0].alt) + "</figcaption>" : "") + "</figure>");
+        else if (pics.length) out.push('<div class="gallery">' + pics.map(function (x) { return '<img src="' + e(x.src) + '" alt="' + e(x.alt) + '" loading="lazy">'; }).join("") + "</div>");
+        return;
+      }
+      lines.forEach(function (l, i) {
+        var prev = out[out.length - 1];
+        if (/^#{1,3}\s/.test(l)) out.push("<h3>" + inline(l.replace(/^#+\s*/, "")) + "</h3>");
+        else if (/^>/.test(l)) { var v = inline(l.replace(/^>\s?/, "")); if (i && /^>/.test(lines[i - 1]) && /<\/blockquote>$/.test(prev)) out[out.length - 1] = prev.replace(/<\/blockquote>$/, "<br>" + v + "</blockquote>"); else out.push('<blockquote class="verse">' + v + "</blockquote>"); }
+        else if (/^[-•]\s/.test(l)) { var li = "<li>" + inline(l.replace(/^[-•]\s*/, "")) + "</li>"; if (i && /^[-•]\s/.test(lines[i - 1]) && /<\/ul>$/.test(prev)) out[out.length - 1] = prev.replace(/<\/ul>$/, li + "</ul>"); else out.push('<ul class="timeline">' + li + "</ul>"); }
+        else if (/^\(nhỏ\)\s*/.test(l)) out.push('<p class="muted small">' + inline(l.replace(/^\(nhỏ\)\s*/, "")) + "</p>");
+        else if (i && /<\/p>$/.test(prev) && !/^[#>\-•(]/.test(lines[i - 1])) out[out.length - 1] = prev.replace(/<\/p>$/, " " + inline(l) + "</p>");
+        else out.push("<p>" + inline(l) + "</p>");
+      });
+    });
+    return out.join("\n");
+  }
+
+  root.GiaPhaSB = { introHtml: introHtml, toData: toData, fromGedcom: fromGedcom, toRows: toRows, splitSpouses: splitSpouses };
 })(this);

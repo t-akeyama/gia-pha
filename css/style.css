@@ -311,3 +311,6 @@ details.ql > summary { cursor: pointer; padding: 12px 14px; font-family: var(--s
   .grid2 { grid-template-columns: 1fr; }
   .user-bar { margin-left: 0; width: 100%; }
 }
+.preview { border: 1px dashed var(--line); border-radius: var(--radius); padding: 12px; margin-top: 10px; }
+#f-gioi-thieu textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; }
+code { background: rgba(0,0,0,.05); padding: 0 3px; border-radius: 3px; }

@@ -254,7 +254,7 @@
 
   // ---------- giới thiệu ----------
   function renderIntro() {
-    var ho = $("#gt-ho"); if (ho) ho.hidden = ho.dataset.cay !== treeId;
+    $("#gt-noi-dung").innerHTML = json.tree.intro ? GiaPhaSB.introHtml(json.tree.intro) : (isAdmin ? '<p class="muted">Chưa có bài giới thiệu dòng họ. Quản trị viên viết ở tab Quản lý → “Giới thiệu dòng họ”.</p>' : "");
     $("#gt-mo-ta").innerHTML = json.tree.description ? "<p>" + esc(json.tree.description) + "</p>" : '<p class="muted">Chưa có mô tả.</p>';
     var docs = (json.documents || []).filter(function (d) { return !d.person_id; });
     $("#gt-tai-lieu").innerHTML = docs.length ? "<h3>Tài liệu của dòng họ</h3>" + docList(docs, false) : "";
@@ -265,6 +265,8 @@
       return "<li>" + (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' : '<a href="#" data-doc="' + d.id + '">') + esc(d.title) + "</a>" +
         ' <span class="tag">' + esc(LOAI_TL[d.kind] || "") + "</span>" + (p ? ' <button type="button" class="linkbtn" data-id="' + p.id + '">' + esc(p.ten) + "</button>" : "") +
         (d.description ? '<div class="muted small">' + esc(d.description) + "</div>" : "") +
+        (withDelete && d.is_public ? ' <span class="tag">khách xem được</span>' : "") +
+        (withDelete && d.url ? ' <button type="button" class="linkbtn" data-cong-khai="' + d.id + '">' + (d.is_public ? "Chỉ thành viên xem" : "Cho khách xem") + "</button>" : "") +
         (withDelete ? ' <button type="button" class="linkbtn danger" data-xoa-tl="' + d.id + '">Xóa</button>' : "") + "</li>";
     }).join("") + "</ul>";
   }
@@ -471,6 +473,7 @@
       html += section("ql-gop-y-cua-toi", "Góp ý của tôi", '<p><button type="button" id="gop-y-moi">Gửi góp ý / đề xuất thêm người</button></p><div data-load="gopy-toi">Đang tải…</div>', true);
     }
     if (isAdmin) {
+      html += section("ql-gioi-thieu", "Giới thiệu dòng họ", introFormHtml());
       html += section("ql-cai-dat", "Cài đặt cây và quyền riêng tư", settingsHtml());
       html += section("ql-thanh-vien", "Thành viên và vai trò", membersHtml());
       html += section("ql-loi-moi", "Mời người tham gia", '<form id="f-moi" class="form inline"><label>Email người được mời (để trống = ai có liên kết cũng dùng được, 1 lần)<input name="email" type="email"></label>' +
@@ -508,6 +511,7 @@
     return '<form id="f-tai-lieu" class="form inline"><label>Tiêu đề *<input name="title" required></label><label>Loại<select name="kind">' + Object.keys(LOAI_TL).map(function (k) { return '<option value="' + k + '">' + LOAI_TL[k] + "</option>"; }).join("") + "</select></label>" +
       '<label>Tệp (tối đa 20 MB)<input name="file" type="file"></label><label>…hoặc đường dẫn web<input name="url" type="url" placeholder="https://"></label><label>Mô tả<input name="description"></label>' +
       '<label>Gắn với người (để trống = tài liệu chung của dòng họ)<span class="search"><input id="tl-nguoi" type="search" autocomplete="off" placeholder="Gõ tên…"><span id="tl-nguoi-gy" class="search-results" hidden></span></span></label>' +
+      '<label class="check"><input type="checkbox" name="is_public"> Khách (không đăng nhập) cũng xem được – chỉ áp dụng cho tài liệu dạng đường dẫn web; tệp tải lên luôn chỉ thành viên xem</label>' +
       '<button class="primary">Thêm tài liệu</button></form>' + ((json.documents || []).length ? docList(json.documents, true) : '<p class="muted">Chưa có tài liệu nào.</p>');
   }
   function importHtml() {
@@ -516,6 +520,12 @@
       '<p>Chọn tệp gia phả: <b>.ged</b> (GEDCOM từ phần mềm gia phả khác), <b>.json</b> (bản sao lưu của trang này), hoặc <b>.txt</b> (định dạng văn bản cũ của trang tĩnh).</p>' +
       '<p><input type="file" id="nhap-tep" accept=".ged,.json,.txt,.js"> <button type="button" id="nhap-tep-nut">Nhập tệp</button></p>' +
       '<p id="nhap-tien-do" class="muted"></p>';
+  }
+  function introFormHtml() {
+    return '<p class="muted small">Bài này hiện ở tab Giới thiệu, ai xem được cây đều đọc được. Cách viết: để một dòng trống giữa các đoạn; <code>## Tiêu đề</code>; <code>&gt; câu thơ</code> (mỗi câu một dòng); <code>- mục</code> cho danh sách; <code>**chữ đậm**</code>; ' +
+      '<code>![chú thích](đường dẫn ảnh)</code> để chèn ảnh (nhiều dòng ảnh liền nhau thành bộ ảnh; đường dẫn ảnh lấy từ web hoặc dạng <code>anh/ten-anh.jpg</code> trong kho GitHub); <code>(nhỏ) …</code> cho ghi chú chữ nhỏ.</p>' +
+      '<form id="f-gioi-thieu" class="form"><label>Nội dung<textarea name="intro" rows="16" spellcheck="false">' + esc(json.tree.intro || "") + "</textarea></label>" +
+      '<p class="form-actions"><button type="button" id="gt-xem-truoc">Xem trước</button> <button class="primary">Lưu bài giới thiệu</button></p></form><div id="gt-xem" class="prose preview" hidden></div>';
   }
   function settingsHtml() {
     var t = json.tree;
@@ -609,10 +619,18 @@
         '<form id="f-ten" class="form inline"><label>Tên hiển thị<input name="name" value="' + esc(memberName(user.id)) + '"></label><button>Lưu tên</button></form>' +
         '<form id="f-doi-mk" class="form inline"><label>Mật khẩu mới<input name="pw" type="password" minlength="8" autocomplete="new-password" required></label><button>Đổi mật khẩu</button></form>' +
         "<h3>Xác thực 2 lớp</h3>" + (totp.length ? '<p>Đã bật (' + esc(totp[0].friendly_name || "ứng dụng xác thực") + "). Phiên hiện tại: " + (aal.currentLevel === "aal2" ? "đã xác thực 2 lớp" : "chưa nhập mã 2 lớp") + '.</p><button type="button" class="danger" data-tat-mfa="' + totp[0].id + '">Tắt xác thực 2 lớp</button>'
-          : '<p class="muted">Chưa bật. Nên bật cho quản trị viên và người biên tập: khi đăng nhập cần thêm mã 6 số từ điện thoại.</p><button type="button" id="bat-mfa">Bật xác thực 2 lớp</button><div id="mfa-dk"></div>');
+          : '<p class="muted">Chưa bật. Nên bật cho quản trị viên và người biên tập: khi đăng nhập cần thêm mã 6 số từ điện thoại.</p><button type="button" id="bat-mfa">Bật xác thực 2 lớp</button><div id="mfa-dk"></div>') +
+        (isMember ? reminderHtml() : "");
     }
   };
 
+  function reminderHtml() {
+    var r = json.my_reminder || { on: false, days: 3 };
+    return '<h3>Email nhắc giỗ</h3><p class="muted small">Khoảng 7 giờ sáng, trang tự gửi email tới <b>' + esc(user.email) + "</b> khi sắp đến ngày giỗ (trong hồ sơ) hoặc sự kiện của cây “" + esc(json.tree.name) + "”. Chỉ áp dụng cho cây này; mỗi cây cài riêng.</p>" +
+      '<form id="f-nhac" class="form inline"><label class="check"><input type="checkbox" name="on"' + (r.on ? " checked" : "") + "> Nhận email nhắc giỗ</label>" +
+      '<label>Báo trước<select name="days">' + [0, 1, 2, 3, 5, 7, 10, 14].map(function (n) { return '<option value="' + n + '"' + (r.days === n ? " selected" : "") + ">" + (n ? n + " ngày" : "đúng ngày") + "</option>"; }).join("") + "</select></label>" +
+      '<button>Lưu</button> <button type="button" id="nhac-thu">Gửi thử cho tôi</button></form>';
+  }
   function bindAdmin(box) {
     var skPerson = null, tlPerson = null;
     if ($("#sk-nguoi", box)) GiaPha.picker($("#sk-nguoi", box), $("#sk-nguoi-gy", box), function (p) { skPerson = p.id; $("#sk-nguoi", box).value = p.ten; });
@@ -635,7 +653,7 @@
             path = treeId + "/tai-lieu/" + Date.now() + "-" + slug(file.name.replace(/\.[^.]+$/, "")) + "." + (file.name.split(".").pop() || "bin").toLowerCase();
             must(await sb.storage.from("tai-lieu").upload(path, file, { contentType: file.type || "application/octet-stream" }));
           }
-          must(await sb.from("documents").insert({ tree_id: treeId, title: val(f, "title"), kind: val(f, "kind"), description: val(f, "description"), storage_path: path, url: path ? null : link, person_id: tlPerson }));
+          must(await sb.from("documents").insert({ tree_id: treeId, title: val(f, "title"), kind: val(f, "kind"), description: val(f, "description"), storage_path: path, url: path ? null : link, is_public: !path && val(f, "is_public"), person_id: tlPerson }));
           await reload(); toast("Đã thêm tài liệu.");
         }
         if (f.id === "f-cai-dat") {
@@ -656,6 +674,15 @@
           openDialog("Liên kết chia sẻ", '<p class="copy-box">' + esc(link2) + '</p><button type="button" class="primary" data-chep="' + esc(link2) + '">Chép liên kết</button>');
           f.reset(); var l2 = $('[data-load="chiase"]', box); loaders.chiase(l2);
         }
+        if (f.id === "f-gioi-thieu") {
+          must(await sb.from("trees").update({ intro: f.elements.intro.value.replace(/\s+$/, "") || null }).eq("id", treeId));
+          await reload(); toast("Đã lưu bài giới thiệu.");
+        }
+        if (f.id === "f-nhac") {
+          must(await sb.rpc("set_my_reminder", { p_tree: treeId, p_on: val(f, "on"), p_days: +val(f, "days") }));
+          json.my_reminder = { on: val(f, "on"), days: +val(f, "days") };
+          toast(val(f, "on") ? "Đã bật email nhắc: báo trước " + val(f, "days") + " ngày." : "Đã tắt email nhắc giỗ.");
+        }
         if (f.id === "f-ten") { must(await sb.from("profiles").update({ display_name: val(f, "name") }).eq("id", user.id)); toast("Đã lưu tên."); members = must(await sb.rpc("tree_members_list", { p_tree: treeId })); }
         if (f.id === "f-doi-mk") { must(await sb.auth.updateUser({ password: val(f, "pw") })); f.reset(); toast("Đã đổi mật khẩu."); }
         if (f.id === "f-mfa-xn") {
@@ -671,6 +698,20 @@
       if (t.id === "ql-them-muc") issueForm(null);
       if (t.id === "gop-y-moi") suggestionForm(null);
       if (d.chep) copy(d.chep);
+      if (t.id === "gt-xem-truoc") { var pv = $("#gt-xem", box); pv.innerHTML = GiaPhaSB.introHtml($("#f-gioi-thieu", box).elements.intro.value) || '<p class="muted">(trống)</p>'; pv.hidden = false; }
+      if (d.congKhai) run(t, async function () {
+        var doc = json.documents.filter(function (x) { return x.id === d.congKhai; })[0]; if (!doc) return;
+        must(await sb.from("documents").update({ is_public: !doc.is_public }).eq("id", doc.id));
+        await reload(); toast(doc.is_public ? "Chỉ thành viên xem được tài liệu này." : "Khách cũng xem được tài liệu này.");
+      });
+      if (t.id === "nhac-thu") run(t, async function () {
+        var r = await sb.functions.invoke("nhac-gio", { body: { thu: true, tree: treeId } });
+        if (r.error) {
+          var msg = null; try { msg = (await r.error.context.json()).error; } catch (er) { /* không đọc được */ }
+          throw new Error(msg || "Chưa gửi được. Có thể chức năng gửi email chưa được cài trên Supabase (xem hướng dẫn trong README).");
+        }
+        toast(r.data.sent ? "Đã gửi thư thử tới " + r.data.to + " (" + r.data.items + " ngày giỗ/sự kiện trong 30 ngày tới). Xem cả hộp thư Spam." : (r.data.message || "Không có gì để gửi."));
+      });
       if (d.xoaSk) run(t, async function () { if (!confirm("Xóa sự kiện này?")) return; must(await sb.from("events").delete().eq("id", d.xoaSk)); await reload(); toast("Đã xóa."); });
       if (d.xoaTl) run(t, async function () {
         var doc = json.documents.filter(function (x) { return x.id === d.xoaTl; })[0]; if (!doc || !confirm("Xóa tài liệu “" + doc.title + "”?")) return;
