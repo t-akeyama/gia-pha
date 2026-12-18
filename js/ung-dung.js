@@ -63,14 +63,14 @@
     else prompt("Chép liên kết này:", text);
   }
   function pageUrl(params) {
-    var u = new URL(location.href); u.hash = ""; u.search = "";
+    var u = new URL(location.href); u.hash = ""; u.search = ""; u.pathname = u.pathname.replace(/(index|ung-dung)\.html$/, "");
     Object.keys(params || {}).forEach(function (k) { u.searchParams.set(k, params[k]); });
     return u.href;
   }
 
   // ---------- cấu hình ----------
   var conf = window.GIA_PHA_SUPABASE || {};
-  var url = conf.url || localStorage.getItem("gp-sb-url"), key = conf.key || localStorage.getItem("gp-sb-key");
+  var url = conf.url || localStorage.getItem("gp-sb-url"), key = conf.key || localStorage.getItem("gp-sb-key"), cayMacDinh = conf.cayMacDinh || null;
   var params = new URLSearchParams(location.search);
   var shareToken = params.get("xem"), inviteToken = params.get("moi");
   var sb, user = null, recovery = false;
@@ -182,6 +182,7 @@
       if (hit) return openTree(hit.id);
       if (list.length === 1) return openTree(list[0].id);
       if (last && params.get("cay")) { try { return await openTree(last); } catch (e) { /* không phải thành viên, cây không công khai */ } }
+      if (!list.length && cayMacDinh) { try { return await openTree(cayMacDinh); } catch (e) { /* cây mặc định không công khai */ } }
     }
     userBar();
     var s = screen("<h2>Chọn cây gia phả</h2>" + (list.length ? '<ul class="tree-list">' + list.map(function (t) {
@@ -253,6 +254,7 @@
 
   // ---------- giới thiệu ----------
   function renderIntro() {
+    var ho = $("#gt-ho"); if (ho) ho.hidden = ho.dataset.cay !== treeId;
     $("#gt-mo-ta").innerHTML = json.tree.description ? "<p>" + esc(json.tree.description) + "</p>" : '<p class="muted">Chưa có mô tả.</p>';
     var docs = (json.documents || []).filter(function (d) { return !d.person_id; });
     $("#gt-tai-lieu").innerHTML = docs.length ? "<h3>Tài liệu của dòng họ</h3>" + docList(docs, false) : "";
@@ -511,9 +513,9 @@
   function importHtml() {
     var empty = !data.people.length;
     return (empty ? "" : '<p class="flag">Cây này đã có ' + data.people.length + " người. Dữ liệu nhập sẽ được thêm vào bên cạnh, không thay thế. Nên nhập vào một cây trống.</p>") +
-      '<p>Chọn tệp gia phả: <b>.ged</b> (GEDCOM từ phần mềm gia phả khác), <b>.json</b> (bản sao lưu của trang này), hoặc <b>.txt/.js</b> (định dạng văn bản của trang tĩnh).</p>' +
+      '<p>Chọn tệp gia phả: <b>.ged</b> (GEDCOM từ phần mềm gia phả khác), <b>.json</b> (bản sao lưu của trang này), hoặc <b>.txt</b> (định dạng văn bản cũ của trang tĩnh).</p>' +
       '<p><input type="file" id="nhap-tep" accept=".ged,.json,.txt,.js"> <button type="button" id="nhap-tep-nut">Nhập tệp</button></p>' +
-      '<p>Hoặc nhập gia phả đang đăng trên trang tĩnh của kho này (tệp <code>du-lieu/gia-pha.js</code>):</p><p><button type="button" id="nhap-mau">Nhập dữ liệu từ trang tĩnh</button></p><p id="nhap-tien-do" class="muted"></p>';
+      '<p id="nhap-tien-do" class="muted"></p>';
   }
   function settingsHtml() {
     var t = json.tree;
@@ -717,7 +719,6 @@
       if (d.tatMfa) run(t, async function () { if (!confirm("Tắt xác thực 2 lớp?")) return; must(await sb.auth.mfa.unenroll({ factorId: d.tatMfa })); await reload(); toast("Đã tắt."); });
       if (t.id === "sao-luu") run(t, backup);
       if (t.id === "nhap-tep-nut") run(t, async function () { var file = $("#nhap-tep", box).files[0]; if (!file) throw new Error("Hãy chọn tệp."); await importFile(file); });
-      if (t.id === "nhap-mau") run(t, importBundled);
     };
     box.onchange = function (e) {
       var s = e.target.closest("[data-vai]"); if (!s) return;
@@ -766,7 +767,7 @@
     } else if (/^\s*\{/.test(text)) {
       rows = fromBackup(JSON.parse(text));
     } else {
-      var m = /`([\s\S]*)`/.exec(text); // tệp du-lieu/gia-pha.js
+      var m = /GIA_PHA_DU_LIEU\s*=\s*`([\s\S]*?)`/.exec(text); // tệp du-lieu/gia-pha.js cũ
       var t2 = GiaPhaParser.parse(m ? m[1] : text); rows = GiaPhaSB.toRows(t2, treeId, { baseUrl: location.href });
     }
     if (!rows.count) throw new Error("Không đọc được người nào trong tệp.");
@@ -774,7 +775,7 @@
     await insertRows(rows); await reload(); toast("Đã nhập dữ liệu.");
   }
   function fromBackup(b) {
-    if (b.dinhDang !== "gia-pha-supabase") throw new Error("Tệp JSON này không phải bản sao lưu của ứng dụng (tệp JSON của trang tĩnh hãy dùng nút nhập từ trang tĩnh).");
+    if (b.dinhDang !== "gia-pha-supabase") throw new Error("Tệp JSON này không phải bản sao lưu của ứng dụng (hãy chọn tệp .ged hoặc bản sao lưu .json tải từ mục Sao lưu).");
     var map = {}, nid = function (old) { if (!old) return null; return map[old] || (map[old] = crypto.randomUUID()); };
     var byId = {}; b.persons.forEach(function (p) { byId[p.id] = p; });
     var depth = function (p) { var d = 0, q = p, g = 0; while (q && (q.parent_id || q.unplaced_under) && g++ < 500) { q = byId[q.parent_id || q.unplaced_under]; d++; } return d; };
@@ -794,14 +795,6 @@
       events: b.events.map(function (e) { var r = strip(e, { tree_id: treeId, person_id: nid(e.person_id) }); delete r.id; return r; })
     };
   }
-  async function importBundled() {
-    if (!window.GIA_PHA_DU_LIEU) await new Promise(function (ok, bad) { var s = document.createElement("script"); s.src = "du-lieu/gia-pha.js?" + Date.now(); s.onload = ok; s.onerror = function () { bad(new Error("Không tải được du-lieu/gia-pha.js")); }; document.head.appendChild(s); });
-    var t = GiaPhaParser.parse(window.GIA_PHA_DU_LIEU || "");
-    var rows = GiaPhaSB.toRows(t, treeId, { baseUrl: location.href });
-    if (!confirmImport(rows.count)) return;
-    await insertRows(rows); await reload(); toast("Đã nhập " + rows.count + " người.");
-  }
-
   // ---------- điều hướng ----------
   async function route() {
     var s = (await sb.auth.getSession()).data.session;
@@ -812,7 +805,7 @@
     }
     if (recovery && user) return screenNewPassword();
     if (inviteToken) return screenInvite();
-    var cay = params.get("cay");
+    var cay = params.get("cay") || (user ? null : cayMacDinh);
     if (!user) {
       if (cay) { try { await openTree(cay); return; } catch (e) { if (shareToken) { screen("<h2>Không mở được</h2><p>" + esc(errMsg(e)) + "</p><p>Liên kết có thể đã hết hạn hoặc bị thu hồi.</p>"); return; } } }
       return screenAuth();
@@ -829,7 +822,7 @@
     recovery = /type=recovery/.test(location.hash);
     sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY" && !recovery) { recovery = true; setTimeout(route, 0); } });
     $("#tk-dang-xuat").onclick = signOut;
-    $("#tk-dang-nhap").onclick = function () { shareToken = null; screenAuth(); };
+    $("#tk-dang-nhap").onclick = function () { shareToken = null; screenAuth("dang-nhap", '<p><button type="button" class="linkbtn" onclick="location.reload()">← Quay lại xem gia phả</button></p>'); };
     $("#tk-doi-cay").onclick = function () { chooseTree(true).catch(function (e) { toast(errMsg(e), true); }); };
     screen('<p class="muted">Đang tải…</p>');
     route().catch(function (e) { console.error(e); screen("<h2>Có lỗi</h2><p>" + esc(errMsg(e)) + '</p><p><button type="button" onclick="location.reload()">Thử lại</button></p>'); });

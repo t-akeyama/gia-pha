@@ -4,21 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gia phả họ Phạm Công – Tống Thỏ, Đông Mỹ, Thái Bình</title>
-<meta name="description" content="Gia phả họ Phạm Công, thôn Tống Thỏ, xã Đông Mỹ, thành phố Thái Bình – xem theo đời, theo chi, lịch ngày giỗ.">
+<meta name="description" content="Gia phả họ Phạm Công, thôn Tống Thỏ, xã Đông Mỹ, thành phố Thái Bình – xem theo đời, theo chi, sơ đồ, lịch ngày giỗ.">
 <link rel="icon" href="anh/bieu-tuong.jpg">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="app">
 <header class="site-header">
   <div class="wrap header-inner">
-    <img class="logo" src="anh/bieu-tuong.jpg" alt="Biểu tượng họ Phạm Công" width="88" height="56">
+    <img class="logo" src="anh/bieu-tuong.jpg" alt="" width="88" height="56">
     <div class="titles">
       <p class="eyebrow">Gia phả</p>
-      <h1>Họ Phạm Công</h1>
-      <p class="place">Thôn Tống Thỏ · xã Đông Mỹ · thành phố Thái Bình</p>
+      <h1 id="ten-cay">Gia phả họ Phạm Công</h1>
+      <p class="place" id="mo-ta-cay"></p>
+    </div>
+    <div class="user-bar" id="thanh-tk" hidden>
+      <span id="tk-ten"></span>
+      <span id="tk-vai" class="tag"></span>
+      <button type="button" id="tk-doi-cay" class="linkbtn">Đổi cây</button>
+      <button type="button" id="tk-dang-xuat" class="linkbtn">Đăng xuất</button>
+      <button type="button" id="tk-dang-nhap" class="linkbtn" hidden>Đăng nhập</button>
     </div>
   </div>
-  <nav class="tabs" aria-label="Mục chính">
+  <nav class="tabs" aria-label="Mục chính" id="thanh-tab" hidden>
     <div class="wrap tabs-inner">
       <a href="#theo-doi" data-tab="theo-doi">Theo đời</a>
       <a href="#theo-chi" data-tab="theo-chi">Theo chi</a>
@@ -28,27 +35,30 @@
       <a href="#ngay-gio" data-tab="ngay-gio">Ngày giỗ</a>
       <a href="#kiem-tra" data-tab="kiem-tra">Cần kiểm tra</a>
       <a href="#gioi-thieu" data-tab="gioi-thieu">Giới thiệu</a>
+      <a href="#quan-ly" data-tab="quan-ly">Quản lý</a>
     </div>
   </nav>
 </header>
 
-<main class="wrap">
+<div id="man-hinh" class="wrap screen" hidden></div>
+
+<main class="wrap" id="noi-dung-chinh" hidden>
   <div class="search">
     <label for="tim" class="sr-only">Tìm tên</label>
-    <input id="tim" type="search" placeholder="Tìm tên người, ví dụ: Thập, Phạm Công Mên…" autocomplete="off">
+    <input id="tim" type="search" placeholder="Tìm tên người…" autocomplete="off">
     <div id="ket-qua-tim" class="search-results" hidden></div>
   </div>
 
   <section id="theo-doi" class="panel" hidden>
     <h2>Gia phả theo đời</h2>
-    <p class="lead">Tính cụ Thượng Thượng Tổ Phạm Công Khánh là <strong>Đời 1</strong>. Chọn một đời để xem; bấm vào tên để xem chi tiết.</p>
+    <p class="lead">Người đứng đầu dòng là <strong>Đời 1</strong>. Chọn một đời để xem; bấm vào tên để xem chi tiết.</p>
     <div id="chon-doi" class="chips" role="tablist" aria-label="Chọn đời"></div>
     <div id="noi-dung-doi"></div>
   </section>
 
   <section id="theo-chi" class="panel" hidden>
     <h2>Gia phả theo chi</h2>
-    <p class="lead">Cụ Phạm Công Khánh sinh 13 người con, nay gọi là 13 chi (6 chi trai, 7 chi gái). Bấm vào tên chi để mở hoặc thu gọn.</p>
+    <p class="lead">Bấm vào tên chi để mở hoặc thu gọn.</p>
     <div class="tree-tools">
       <button type="button" id="mo-tat-ca">Mở tất cả</button>
       <button type="button" id="dong-tat-ca">Thu gọn</button>
@@ -122,8 +132,8 @@
     <h2>Ngày giỗ</h2>
     <p id="hom-nay" class="lead"></p>
     <div class="callout">
-      <p><b>Nhắc lịch trên điện thoại:</b> tải file lịch rồi mở bằng điện thoại (Lịch Google, Lịch iPhone…) để thêm các ngày giỗ trong 3 năm tới, có nhắc trước một ngày.</p>
-      <button type="button" id="tai-lich">Tải lịch giỗ (.ics)</button>
+      <p><b>Nhắc lịch trên điện thoại:</b> tải file lịch rồi mở bằng điện thoại (Lịch Google, Lịch iPhone…) để thêm các ngày giỗ, sự kiện của dòng họ trong 3 năm tới, có nhắc trước một ngày.</p>
+      <button type="button" id="tai-lich">Tải lịch giỗ và sự kiện (.ics)</button>
     </div>
     <h3>Sắp tới (60 ngày)</h3>
     <div id="gio-sap-toi"></div>
@@ -134,12 +144,14 @@
 
   <section id="kiem-tra" class="panel" hidden>
     <h2>Những chỗ thiếu hoặc mâu thuẫn cần kiểm tra</h2>
-    <p class="lead">Trang này chỉ dùng thông tin có trong bản gia phả (bản sửa năm 2021). Dưới đây là những chỗ thông tin còn thiếu, hoặc các phần của tài liệu ghi khác nhau, cần gia đình đối chiếu lại. Người liên quan được đánh dấu <span class="flag">⚠</span> trên toàn trang.</p>
+    <p class="lead">Những chỗ thông tin còn thiếu hoặc mâu thuẫn cần gia đình đối chiếu. Người liên quan được đánh dấu <span class="flag">⚠</span> trên toàn trang.</p>
+    <p id="kiem-tra-trong" class="muted" hidden>Chưa có mục nào.</p>
     <ol id="ds-kiem-tra" class="issues"></ol>
   </section>
 
   <section id="gioi-thieu" class="panel" hidden>
     <h2>Giới thiệu</h2>
+    <div id="gt-ho" data-cay="855c175e-0676-4a40-8e09-a49055f5a047" hidden>
     <blockquote class="verse">
       Cây to tán rộng thân cao<br>
       Bởi nhờ bộ rễ bám vào đất sâu<br>
@@ -148,7 +160,6 @@
     </blockquote>
     <p>Gia phả họ Phạm Công ghi lại con cháu từ cụ Thượng Thượng Tổ <strong>Phạm Công Khánh</strong>, người lập nghiệp tại làng Tống Thỏ. Theo gia phả, họ Phạm Công có mặt ở làng vào khoảng năm 1800–1850; trước đó ở đâu thì không ai rõ.</p>
     <p>Gia phả gốc bị thất lạc do chiến tranh. Năm 1972, ông Phạm Công Xuyết sưu tầm và viết khái quát gia phả. Năm 2000 (lễ Thanh minh 30/2 Canh Thìn), các ông Phạm Công Nhụ (trưởng họ), Phạm Công Thập (trưởng chi), Phạm Công Mên, Phạm Công Chuyết, Phạm Công Hảo cùng sưu tầm sổ sách, bia đá ở chùa Gia Lễ, Tống Thỏ và hỏi ý kiến các bô lão để hoàn thiện. Ông Phạm Công Mên chịu trách nhiệm viết, dựng sơ đồ và in ấn. Năm Tân Sửu 2021, gia phả được bổ sung lần hai thêm 37 cháu, chắt.</p>
-    <div id="thong-ke" class="stats"></div>
     <figure class="photo">
       <img src="anh/nha-tho.jpg" alt="Nhà thờ từ đường họ Phạm Công" loading="lazy">
       <figcaption>Nhà thờ từ đường họ Phạm Công – xây dựng năm Tân Tỵ 2001</figcaption>
@@ -172,15 +183,22 @@
       <img src="anh/khu-mo-5.jpg" alt="Khu mộ tổ họ Phạm Công" loading="lazy">
     </div>
     <p class="muted small">Ảnh lấy từ bản gia phả. Tài liệu có chú thích các khu mộ Mả Lạo Bắc (2003, 2010), Mả Lạo Nam (2010), Mả Dứa Nam nhưng chưa rõ chú thích nào ứng với ảnh nào, nên ở đây chỉ ghi chung.</p>
+    </div>
+    <div id="gt-mo-ta" class="prose"></div>
+    <div id="thong-ke" class="stats"></div>
+    <div id="gt-tai-lieu"></div>
+  </section>
+
+  <section id="quan-ly" class="panel" hidden>
+    <h2>Quản lý</h2>
+    <div id="ql-noi-dung"></div>
   </section>
 </main>
 
 <footer class="site-footer">
   <div class="wrap">
-    <p>Nguồn: “Gia phả họ Phạm Công” – người sửa bản in ấn: ông Phạm Công Mên; bản bổ sung năm Tân Sửu 2021.</p>
-    <p>Nếu phát hiện sai sót, xin bấm “Góp ý / báo sai” trong hồ sơ từng người, hoặc báo cho người quản lý trang.</p>
+    <p id="chan-trang-ghi-chu">Khách xem được tên mọi người và thông tin người đã khuất; thông tin chi tiết của người còn sống chỉ hiện cho thành viên dòng họ đã đăng nhập. Muốn tham gia, xin liên hệ người quản lý gia phả để nhận lời mời.</p>
     <p id="lien-ket-chan"></p>
-    <p class="small"><a href="ung-dung.html">Đăng nhập (dành cho thành viên được mời và người quản lý)</a></p>
   </div>
 </footer>
 
@@ -191,12 +209,23 @@
   </div>
 </dialog>
 
-<script src="du-lieu/gia-pha.js"></script>
+<dialog id="hop-thoai" aria-labelledby="ht-tieu-de">
+  <div class="dialog-body">
+    <button type="button" class="close" data-dong aria-label="Đóng">×</button>
+    <div id="ht-noi-dung"></div>
+  </div>
+</dialog>
+
+<div id="thong-bao" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="du-lieu/supabase.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="js/parser.js"></script>
 <script src="js/am-lich.js"></script>
 <script src="js/xuat.js"></script>
 <script src="js/so-do.js"></script>
 <script src="js/app.js"></script>
-<script src="js/trang-tinh.js"></script>
+<script src="js/sb-du-lieu.js"></script>
+<script src="js/ung-dung.js"></script>
 </body>
 </html>
