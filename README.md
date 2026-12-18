@@ -1,5 +1,7 @@
 # Gia phả họ Phạm Công – trang web
 
+**Xem trang web:** <https://t-akeyama.github.io/gia-pha/>
+
 Trang web gia phả họ Phạm Công (thôn Tống Thỏ, xã Đông Mỹ, thành phố Thái Bình), làm từ bản gia phả sửa năm 2021.
 Trang chỉ gồm các file tĩnh (HTML, CSS, JavaScript), không cần máy chủ hay cơ sở dữ liệu, đăng miễn phí được trên GitHub Pages.
 
