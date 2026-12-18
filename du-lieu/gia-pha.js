@@ -8,7 +8,13 @@
 /* Cấu hình hiển thị */
 window.GIA_PHA_CAU_HINH = {
   /* true = hiện năm sinh của người còn sống; false = chỉ hiện năm sinh người đã mất */
-  hienNamSinhNguoiConSong: false
+  hienNamSinhNguoiConSong: false,
+  /* true = hiện ngày sinh, quê quán, nghề nghiệp của người còn sống (nếu có ghi) */
+  hienChiTietNguoiConSong: false,
+  /* Kho GitHub chứa trang này: dùng cho nút "Góp ý / báo sai" và "Lịch sử chỉnh sửa" */
+  khoGitHub: "t-akeyama/gia-pha",
+  /* Email nhận góp ý (để trống "" nếu không dùng) */
+  emailGopY: ""
 };
 
 window.GIA_PHA_DU_LIEU = `
@@ -259,7 +265,7 @@ Phạm Công Khánh ; gt: nam ; vo: Bà Khánh cả, không rõ tên (giỗ 7/10
     Phạm Công Cán ; gt: nam ; vo: cụ bà (không rõ tên; mộ ngôi số 9 gò Mả Dứa) ; gio: …… (không rõ) ; mo: Ngôi số 8, Mả Dứa ; mat: co
       Phạm Công Tiên ; gt: nam ; vo: cụ bà (không rõ tên; mộ ngôi số 1 Mả Lạo Nam, phía ngoài) ; gio: …… (không rõ) ; mo: Chết ở nơi khác, không rõ phần mộ ; mat: co ; ghichu: Trong cùng đoạn văn có chỗ viết "Tiến". ; kt: 34
         Phạm Công Kiền ; gt: nam ; vo: Phạm Thị Mít (hiện ở Quảng Ninh) ; gio: 11/1 ; mo: Ngôi số 5, gò Mả Dứa ; mat: co ; ghichu: Con trai cả. Không có con đẻ; nuôi ông Phạm Công Bắc (chi 1, sau trả về chi 1) và anh Phạm Văn Giêng (tức Dương), cháu ngoại.
-          Phạm Văn Giêng (Phạm Dương) ; gt: nam ; vo: Khổng Thị …… ; ghichu: Con nuôi (cháu ngoại) ông Kiền. Người kế tiếp chi 6.
+          Phạm Văn Giêng (Phạm Dương) ; gt: nam ; connuoi: co ; vo: Khổng Thị …… ; ghichu: Con nuôi (cháu ngoại) ông Kiền. Người kế tiếp chi 6.
             Phạm Long ; gt: nam
             Phạm Thành ; gt: nam
         Phạm Công Diệp ; gt: nam
@@ -328,4 +334,5 @@ Phạm Công Danh ; gt: nam ; mat: co ; ghichu: Em ruột cụ Phạm Công Khá
 !35 Hiệu bà cô tổ: "Niêng Huệ", "Niêng Huê", "Niêng Huế", "Núy Huệ" (văn tế). Bảng tổng hợp ghi "Bà Cổ Tô (Niêng Huê)".
 !36 Số đời: tài liệu năm 2000 ghi "7 đời"; sau phần bổ sung 2021 một số nhánh (chi 2, chi 4) đã có người ở đời thứ 8 (tính cụ Khánh là đời 1). Văn bản cuối ghi "91 chân linh của 6 đời".
 !37 Phần quy chế ghi "8 phái, 5 chi" và "Hơn 400 năm", khác với phần đầu ("13 chi", "khoảng 150–200 năm").
+!38 Đổi ngày âm – dương trong file chưa khớp: nghị quyết họp họ ghi "25/7 năm Tân Tỵ, tức ngày 20/8/2001" nhưng 20/8/2001 là ngày 2/7 âm lịch (25/7 Tân Tỵ là 12/9/2001); biên bản bàn giao ghi "25/7 Canh Tý, tức 28/8/2020" nhưng 28/8/2020 là ngày 10/7 âm lịch (25/7 Canh Tý là 12/9/2020). Ngày "30/2 Canh Thìn, tức 4/4/2000" thì khớp.
 `;
