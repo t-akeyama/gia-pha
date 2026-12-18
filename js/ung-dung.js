@@ -255,6 +255,8 @@
   // ---------- giới thiệu ----------
   function renderIntro() {
     $("#gt-noi-dung").innerHTML = json.tree.intro ? GiaPhaSB.introHtml(json.tree.intro) : (isAdmin ? '<p class="muted">Chưa có bài giới thiệu dòng họ. Quản trị viên viết ở tab Quản lý → “Giới thiệu dòng họ”.</p>' : "");
+    // Tạm thời: máy chủ chưa cập nhật schema.sql (chưa có cột intro) thì dùng bài có sẵn trong kho
+    if (!("intro" in json.tree) && treeId === cayMacDinh) fetch("du-lieu/gioi-thieu-tam.txt").then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { if (t) $("#gt-noi-dung").innerHTML = GiaPhaSB.introHtml(t); });
     $("#gt-mo-ta").innerHTML = json.tree.description ? "<p>" + esc(json.tree.description) + "</p>" : '<p class="muted">Chưa có mô tả.</p>';
     var docs = (json.documents || []).filter(function (d) { return !d.person_id; });
     $("#gt-tai-lieu").innerHTML = docs.length ? "<h3>Tài liệu của dòng họ</h3>" + docList(docs, false) : "";
@@ -522,6 +524,7 @@
       '<p id="nhap-tien-do" class="muted"></p>';
   }
   function introFormHtml() {
+    if (!("intro" in json.tree)) return '<p class="muted">Chưa dùng được: hãy chạy lại tệp supabase/schema.sql trong Supabase → SQL Editor rồi tải lại trang.</p>';
     return '<p class="muted small">Bài này hiện ở tab Giới thiệu, ai xem được cây đều đọc được. Cách viết: để một dòng trống giữa các đoạn; <code>## Tiêu đề</code>; <code>&gt; câu thơ</code> (mỗi câu một dòng); <code>- mục</code> cho danh sách; <code>**chữ đậm**</code>; ' +
       '<code>![chú thích](đường dẫn ảnh)</code> để chèn ảnh (nhiều dòng ảnh liền nhau thành bộ ảnh; đường dẫn ảnh lấy từ web hoặc dạng <code>anh/ten-anh.jpg</code> trong kho GitHub); <code>(nhỏ) …</code> cho ghi chú chữ nhỏ.</p>' +
       '<form id="f-gioi-thieu" class="form"><label>Nội dung<textarea name="intro" rows="16" spellcheck="false">' + esc(json.tree.intro || "") + "</textarea></label>" +
@@ -625,6 +628,7 @@
   };
 
   function reminderHtml() {
+    if (!("my_reminder" in json)) return '<h3>Email nhắc giỗ</h3><p class="muted">Chưa dùng được: quản trị viên cần chạy lại tệp supabase/schema.sql trong Supabase.</p>';
     var r = json.my_reminder || { on: false, days: 3 };
     return '<h3>Email nhắc giỗ</h3><p class="muted small">Khoảng 7 giờ sáng, trang tự gửi email tới <b>' + esc(user.email) + "</b> khi sắp đến ngày giỗ (trong hồ sơ) hoặc sự kiện của cây “" + esc(json.tree.name) + "”. Chỉ áp dụng cho cây này; mỗi cây cài riêng.</p>" +
       '<form id="f-nhac" class="form inline"><label class="check"><input type="checkbox" name="on"' + (r.on ? " checked" : "") + "> Nhận email nhắc giỗ</label>" +
